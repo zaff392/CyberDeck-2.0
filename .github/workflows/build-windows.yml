@@ -1,0 +1,75 @@
+name: Build CyberDeck20 Windows (.exe)
+
+on:
+  push:
+    branches: [ "main", "master" ]
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: .
+
+    steps:
+      - name: Récupération du code source
+        uses: actions/checkout@v4
+
+      - name: Configuration de Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Installation des dépendances
+        run: |
+          python -m pip install --upgrade pip
+          if (Test-Path "cyberdeck20/requirements.txt") {
+            pip install -r cyberdeck20/requirements.txt
+          } else {
+            pip install -r requirements.txt
+          }
+
+      - name: Exécution des tests unitaires
+        run: |
+          if (Test-Path "cyberdeck20/tests") {
+            Set-Location cyberdeck20
+          }
+          python -m unittest discover -s tests -v
+
+      - name: Compilation de CyberDeck20.exe avec PyInstaller
+        run: |
+          if (Test-Path "cyberdeck20/main.py") {
+            Set-Location cyberdeck20
+          }
+          pyinstaller --noconfirm --clean --onefile --windowed `
+            --name "CyberDeck20" `
+            --add-data "ui;ui" `
+            main.py
+
+      - name: Publication de l'artefact CyberDeck20.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: CyberDeck20-Windows-x64
+          path: |
+            dist/CyberDeck20.exe
+            cyberdeck20/dist/CyberDeck20.exe
+          if-no-files-found: error
+
+      - name: Publication automatique dans GitHub Releases (sur tag ou push main)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'latest' }}
+          name: "CyberDeck 20 — Windows x64 (.exe)"
+          body: |
+            Exécutable Windows autonome **CyberDeck20.exe** compilé automatiquement depuis `${{ github.sha }}`.
+            - Téléchargez simplement `CyberDeck20.exe` ci-dessous et lancez-le (aucune installation Python requise).
+          files: |
+            dist/CyberDeck20.exe
+            cyberdeck20/dist/CyberDeck20.exe
+          make_latest: true
