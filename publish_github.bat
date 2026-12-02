@@ -1,15 +1,25 @@
 @echo off
+cd /d "%~dp0"
 chcp 65001 >nul
 set "REPO_URL=https://github.com/zaff392/CyberDeck-2.0.git"
 
 echo ========================================================
 echo   CYBERDECK 20 - Envoi vers zaff392/CyberDeck-2.0
 echo ========================================================
+echo Dossier de travail : %CD%
 echo.
+
+if not exist "main.py" (
+    echo [ERREUR] Fichiers introuvables dans %CD%.
+    echo Assurez-vous d'avoir EXTRAIT toute l'archive cyberdeck20.zip
+    echo ^(Clic droit sur cyberdeck20.zip ^> Extraire tout...^) avant de lancer ce script !
+    pause
+    exit /b 1
+)
 
 git --version >nul 2>&1
 if errorlevel 1 (
-    echo [ERREUR] Git n'est pas installe sur ce PC (https://git-scm.com/).
+    echo [ERREUR] Git n'est pas installe sur ce PC ^(https://git-scm.com/^).
     pause
     exit /b 1
 )
